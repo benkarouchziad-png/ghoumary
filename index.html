@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GHOUMARY — Gestion des ventes</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; background: #f0f4f8; color: #1a202c; min-height: 100vh; }
+
+  .header { background: linear-gradient(135deg, #b8860b, #8B0000); color: white; padding: 18px 24px; display: flex; align-items: center; gap: 14px; }
+  .header-logo { font-size: 2rem; }
+  .header h1 { font-size: 1.4rem; font-weight: 800; letter-spacing: 1px; }
+  .header p { font-size: 0.8rem; opacity: 0.85; margin-top: 2px; }
+
+  .tabs { display: flex; background: white; border-bottom: 2px solid #e2e8f0; overflow-x: auto; }
+  .tab { padding: 12px 18px; cursor: pointer; font-size: 0.85rem; font-weight: 600; color: #718096; border-bottom: 3px solid transparent; transition: all 0.2s; white-space: nowrap; }
+  .tab.active { color: #b8860b; border-bottom-color: #b8860b; }
+
+  .content { padding: 20px; max-width: 960px; margin: 0 auto; }
+
+  .card { background: white; border-radius: 12px; padding: 20px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-group { display: flex; flex-direction: column; gap: 4px; }
+  .form-group label { font-size: 0.78rem; font-weight: 600; color: #4a5568; text-transform: uppercase; letter-spacing: 0.5px; }
+  .form-group input, .form-group select, .form-group textarea {
+    padding: 9px 12px; border: 1.5px solid #e2e8f0; border-radius: 8px;
+    font-size: 0.9rem; transition: border-color 0.2s; background: #fafafa;
+  }
+  .form-group input:focus, .form-group select:focus { outline: none; border-color: #b8860b; background: white; }
+  .form-group.full { grid-column: 1 / -1; }
+
+  .btn { padding: 10px 20px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 0.88rem; transition: all 0.2s; }
+  .btn-primary { background: linear-gradient(135deg, #b8860b, #8B0000); color: white; }
+  .btn-primary:hover { opacity: 0.9; }
+  .btn-danger { background: #fed7d7; color: #c53030; font-size: 0.78rem; padding: 5px 10px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; }
+  .btn-success { background: #c6f6d5; color: #276749; font-size: 0.78rem; padding: 5px 10px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; }
+  .btn-warning { background: #fefcbf; color: #744210; font-size: 0.78rem; padding: 5px 10px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+  .stat { background: white; border-radius: 10px; padding: 14px; text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+  .stat .val { font-size: 1.2rem; font-weight: 800; }
+  .stat .lbl { font-size: 0.7rem; color: #718096; margin-top: 2px; text-transform: uppercase; }
+  .stat.green .val { color: #276749; }
+  .stat.blue .val { color: #2b6cb0; }
+  .stat.gold .val { color: #b8860b; }
+  .stat.red .val { color: #8B0000; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  th { background: #f7fafc; padding: 10px 12px; text-align: left; font-size: 0.72rem; text-transform: uppercase; color: #718096; font-weight: 700; border-bottom: 2px solid #e2e8f0; }
+  td { padding: 10px 12px; border-bottom: 1px solid #f0f4f8; vertical-align: middle; }
+  tr:hover td { background: #fffbf0; }
+
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; }
+  .badge-stock { background: #ebf8ff; color: #2b6cb0; }
+  .badge-vendu { background: #f0fff4; color: #276749; }
+  .badge-reserve { background: #fffaf0; color: #c05621; }
+
+  .profit-pos { color: #276749; font-weight: 700; }
+  .profit-neg { color: #c53030; font-weight: 700; }
+
+  .empty { text-align: center; padding: 40px; color: #a0aec0; }
+  .empty span { font-size: 2.5rem; display: block; margin-bottom: 8px; }
+
+  .section-title { font-size: 1rem; font-weight: 700; margin-bottom: 14px; color: #2d3748; }
+
+  .sell-form { background: #fffbf0; border: 1.5px dashed #b8860b; border-radius: 10px; padding: 16px; margin-top: 8px; }
+  .sell-form h4 { font-size: 0.85rem; color: #4a5568; margin-bottom: 10px; font-weight: 600; }
+
+  .filter-row { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  .filter-btn { padding: 6px 14px; border-radius: 20px; border: 1.5px solid #e2e8f0; background: white; font-size: 0.8rem; cursor: pointer; font-weight: 600; color: #4a5568; }
+  .filter-btn.active { background: #b8860b; color: white; border-color: #b8860b; }
+
+  @media (max-width: 600px) {
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .form-grid { grid-template-columns: 1fr; }
+    .form-group.full { grid-column: 1; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-logo">👑</div>
+  <div>
+    <h1>GHOUMARY</h1>
+    <p>Gestion des achats, ventes &amp; bénéfices</p>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="showTab('dashboard')">📊 Résumé</div>
+  <div class="tab" onclick="showTab('add')">➕ Ajouter produit</div>
+  <div class="tab" onclick="showTab('restock')">🔄 Réappro.</div>
+  <div class="tab" onclick="showTab('inventory')">📦 Stock</div>
+  <div class="tab" onclick="showTab('sold')">✅ Vendus</div>
+</div>
+
+<div class="content">
+
+  <!-- DASHBOARD -->
+  <div id="tab-dashboard">
+    <div class="stats" id="stats-row"></div>
+    <div class="card">
+      <div class="section-title">📈 Activités récentes</div>
+      <div id="recent-list"></div>
+    </div>
+  </div>
+
+  <!-- ADD PRODUCT -->
+  <div id="tab-add" style="display:none">
+    <div class="card">
+      <div class="section-title">➕ Enregistrer un nouvel achat</div>
+      <div class="form-grid">
+        <div class="form-group full">
+          <label>Nom du produit *</label>
+          <input type="text" id="p-name" placeholder="Ex: Bracelet or 18K, Montre femme dorée...">
+        </div>
+        <div class="form-group">
+          <label>Prix d'achat (MAD) *</label>
+          <input type="number" id="p-cost" placeholder="0.00" min="0" step="0.01">
+        </div>
+        <div class="form-group">
+          <label>Quantité</label>
+          <input type="number" id="p-qty" placeholder="1" min="1" value="1">
+        </div>
+        <div class="form-group">
+          <label>Catégorie</label>
+          <select id="p-cat" onchange="handleCatChange('p-cat','other-cat-field')">
+            <option value="">— Sans catégorie —</option>
+            <optgroup label="💍 Bijoux Femme">
+              <option>Colliers femme</option>
+              <option>Bracelets femme</option>
+              <option>Bagues femme</option>
+              <option>Boucles d'oreilles</option>
+              <option>Ensembles bijoux</option>
+              <option>Bijoux en or</option>
+              <option>Bijoux en argent</option>
+              <option>Bijoux fantaisie</option>
+            </optgroup>
+            <optgroup label="⌚ Montres">
+              <option>Montres femme</option>
+              <option>Montres homme</option>
+              <option>Montres luxe</option>
+              <option>Montres sport</option>
+            </optgroup>
+            <optgroup label="👗 Mode Femme">
+              <option>Vêtements femme</option>
+              <option>Sacs femme</option>
+              <option>Chaussures femme</option>
+              <option>Accessoires femme</option>
+              <option>Parfums femme</option>
+            </optgroup>
+            <optgroup label="👔 Mode Homme">
+              <option>Vêtements homme</option>
+              <option>Chaussures homme</option>
+              <option>Accessoires homme</option>
+              <option>Parfums homme</option>
+            </optgroup>
+            <optgroup label="📱 Électronique">
+              <option>Téléphones</option>
+              <option>Tablettes</option>
+              <option>Accessoires électroniques</option>
+            </optgroup>
+            <optgroup label="🏠 Maison">
+              <option>Décoration</option>
+              <option>Cuisine</option>
+              <option>Linge maison</option>
+            </optgroup>
+            <optgroup label="🧴 Beauté">
+              <option>Maquillage</option>
+              <option>Soins visage</option>
+              <option>Soins cheveux</option>
+            </optgroup>
+            <option value="__autre__">✏️ Autre (préciser...)</option>
+          </select>
+          <div id="other-cat-field" style="display:none; margin-top:8px">
+            <input type="text" id="p-cat-other" placeholder="Écrivez votre catégorie...">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Date d'achat</label>
+          <input type="date" id="p-date">
+        </div>
+        <div class="form-group">
+          <label>Prix de vente estimé (MAD)</label>
+          <input type="number" id="p-price-est" placeholder="Optionnel" min="0" step="0.01">
+        </div>
+        <div class="form-group full">
+          <label>Notes</label>
+          <input type="text" id="p-notes" placeholder="État, condition, fournisseur...">
+        </div>
+      </div>
+      <br>
+      <button class="btn btn-primary" onclick="addProduct()">💾 Enregistrer le produit</button>
+    </div>
+  </div>
+
+  <!-- RESTOCK -->
+  <div id="tab-restock" style="display:none">
+    <div class="card">
+      <div class="section-title">🔄 Réapprovisionnement</div>
+      <p style="color:#718096;font-size:0.85rem;margin-bottom:16px">Quand tu rachètes des produits, le coût sera automatiquement déduit de ton bénéfice.</p>
+      <div class="form-grid">
+        <div class="form-group full">
+          <label>Nom du produit *</label>
+          <input type="text" id="r-name" placeholder="Ex: Colliers femme dorés x10">
+        </div>
+        <div class="form-group">
+          <label>Coût total du réappro. (MAD) *</label>
+          <input type="number" id="r-cost" placeholder="0.00" min="0" step="0.01">
+        </div>
+        <div class="form-group">
+          <label>Quantité ajoutée</label>
+          <input type="number" id="r-qty" placeholder="1" min="1" value="1">
+        </div>
+        <div class="form-group">
+          <label>Catégorie</label>
+          <select id="r-cat" onchange="handleCatChange('r-cat','other-rcat-field')">
+            <option value="">— Sans catégorie —</option>
+            <optgroup label="💍 Bijoux Femme">
+              <option>Colliers femme</option>
+              <option>Bracelets femme</option>
+              <option>Bagues femme</option>
+              <option>Boucles d'oreilles</option>
+              <option>Ensembles bijoux</option>
+              <option>Bijoux en or</option>
+              <option>Bijoux en argent</option>
+              <option>Bijoux fantaisie</option>
+            </optgroup>
+            <optgroup label="⌚ Montres">
+              <option>Montres femme</option>
+              <option>Montres homme</option>
+              <option>Montres luxe</option>
+              <option>Montres sport</option>
+            </optgroup>
+            <optgroup label="👗 Mode Femme">
+              <option>Vêtements femme</option>
+              <option>Sacs femme</option>
+              <option>Chaussures femme</option>
+              <option>Accessoires femme</option>
+              <option>Parfums femme</option>
+            </optgroup>
+            <optgroup label="👔 Mode Homme">
+              <option>Vêtements homme</option>
+              <option>Chaussures homme</option>
+              <option>Accessoires homme</option>
+              <option>Parfums homme</option>
+            </optgroup>
+            <optgroup label="📱 Électronique">
+              <option>Téléphones</option>
+              <option>Tablettes</option>
+              <option>Accessoires électroniques</option>
+            </optgroup>
+            <optgroup label="🏠 Maison">
+              <option>Décoration</option>
+              <option>Cuisine</option>
+              <option>Linge maison</option>
+            </optgroup>
+            <optgroup label="🧴 Beauté">
+              <option>Maquillage</option>
+              <option>Soins visage</option>
+              <option>Soins cheveux</option>
+            </optgroup>
+            <option value="__autre__">✏️ Autre (préciser...)</option>
+          </select>
+          <div id="other-rcat-field" style="display:none; margin-top:8px">
+            <input type="text" id="r-cat-other" placeholder="Écrivez votre catégorie...">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Date</label>
+          <input type="date" id="r-date">
+        </div>
+        <div class="form-group full">
+          <label>Notes</label>
+          <input type="text" id="r-notes" placeholder="Fournisseur, détails...">
+        </div>
+      </div>
+      <br>
+      <button class="btn btn-primary" onclick="addRestock()">🔄 Enregistrer réappro.</button>
+    </div>
+    <div class="card">
+      <div class="section-title">📋 Historique des réapprovisionnements</div>
+      <div id="restock-list"></div>
+    </div>
+  </div>
+
+  <!-- INVENTORY -->
+  <div id="tab-inventory" style="display:none">
+    <div class="card">
+      <div class="section-title">📦 Produits en stock</div>
+      <div class="filter-row">
+        <button class="filter-btn active" onclick="setFilter('all', this)">Tous</button>
+        <button class="filter-btn" onclick="setFilter('En stock', this)">En stock</button>
+        <button class="filter-btn" onclick="setFilter('Réservé', this)">Réservés</button>
+      </div>
+      <div id="inventory-table"></div>
+    </div>
+  </div>
+
+  <!-- SOLD -->
+  <div id="tab-sold" style="display:none">
+    <div class="card">
+      <div class="section-title">✅ Produits vendus</div>
+      <div id="sold-table"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let products = JSON.parse(localStorage.getItem('ghoumary_products') || '[]');
+let restocks = JSON.parse(localStorage.getItem('ghoumary_restocks') || '[]');
+let currentFilter = 'all';
+let sellTarget = null;
+
+function save() {
+  localStorage.setItem('ghoumary_products', JSON.stringify(products));
+  localStorage.setItem('ghoumary_restocks', JSON.stringify(restocks));
+}
+
+function mad(n) { return (n || 0).toFixed(2) + ' MAD'; }
+
+function handleCatChange(selectId, fieldId) {
+  const v = document.getElementById(selectId).value;
+  document.getElementById(fieldId).style.display = v === '__autre__' ? 'block' : 'none';
+}
+
+function getCat(selectId, otherId) {
+  const v = document.getElementById(selectId).value;
+  if (v === '__autre__') return document.getElementById(otherId).value.trim() || 'Autre';
+  return v;
+}
+
+function showTab(t) {
+  ['dashboard','add','restock','inventory','sold'].forEach(id => {
+    document.getElementById('tab-'+id).style.display = id === t ? 'block' : 'none';
+  });
+  document.querySelectorAll('.tab').forEach((el, i) => {
+    el.classList.toggle('active', ['dashboard','add','restock','inventory','sold'][i] === t);
+  });
+  if (t === 'dashboard') renderDashboard();
+  if (t === 'inventory') renderInventory();
+  if (t === 'sold') renderSold();
+  if (t === 'restock') renderRestockList();
+}
+
+function addProduct() {
+  const name = document.getElementById('p-name').value.trim();
+  const cost = parseFloat(document.getElementById('p-cost').value);
+  if (!name || isNaN(cost)) { alert("Le nom et le prix d'achat sont obligatoires."); return; }
+  const qty = parseInt(document.getElementById('p-qty').value) || 1;
+  const date = document.getElementById('p-date').value || new Date().toISOString().split('T')[0];
+  const est = parseFloat(document.getElementById('p-price-est').value) || null;
+  const cat = getCat('p-cat', 'p-cat-other');
+  const notes = document.getElementById('p-notes').value;
+
+  for (let i = 0; i < qty; i++) {
+    products.push({ id: Date.now() + i, name, cost, date, est, cat, notes, status: 'En stock', soldDate: null, soldPrice: null, platform: null });
+  }
+  save();
+  ['p-name','p-cost','p-price-est','p-notes'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('p-qty').value = 1;
+  document.getElementById('p-cat').value = '';
+  document.getElementById('other-cat-field').style.display = 'none';
+  alert('✅ ' + (qty > 1 ? qty + ' unités ajoutées' : 'Produit ajouté') + ' au stock !');
+  showTab('inventory');
+}
+
+function addRestock() {
+  const name = document.getElementById('r-name').value.trim();
+  const cost = parseFloat(document.getElementById('r-cost').value);
+  if (!name || isNaN(cost)) { alert('Nom et coût obligatoires.'); return; }
+  const qty = parseInt(document.getElementById('r-qty').value) || 1;
+  const date = document.getElementById('r-date').value || new Date().toISOString().split('T')[0];
+  const cat = getCat('r-cat', 'r-cat-other');
+  const notes = document.getElementById('r-notes').value;
+
+  for (let i = 0; i < qty; i++) {
+    products.push({ id: Date.now() + i + 9000, name, cost: cost/qty, date, est: null, cat, notes, status: 'En stock', soldDate: null, soldPrice: null, platform: null, isRestock: true });
+  }
+  restocks.push({ id: Date.now(), name, cost, qty, date, cat, notes });
+  save();
+
+  ['r-name','r-cost','r-notes'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('r-qty').value = 1;
+  document.getElementById('r-cat').value = '';
+  document.getElementById('other-rcat-field').style.display = 'none';
+  alert('🔄 Réappro. enregistré ! ' + mad(cost) + ' déduits du bénéfice.');
+  renderRestockList();
+}
+
+function renderRestockList() {
+  const list = [...restocks].sort((a,b) => b.date > a.date ? 1 : -1);
+  if (list.length === 0) {
+    document.getElementById('restock-list').innerHTML = '<div class="empty"><span>🔄</span>Aucun réapprovisionnement enregistré</div>';
+    return;
+  }
+  let html = '<table><thead><tr><th>Produit</th><th>Catégorie</th><th>Qté</th><th>Coût total</th><th>Date</th><th>Notes</th></tr></thead><tbody>';
+  list.forEach(r => {
+    html += `<tr><td><strong>${r.name}</strong></td><td>${r.cat||'—'}</td><td>${r.qty}</td><td style="color:#8B0000;font-weight:700">-${mad(r.cost)}</td><td>${r.date}</td><td>${r.notes||'—'}</td></tr>`;
+  });
+  html += '</tbody></table>';
+  document.getElementById('restock-list').innerHTML = html;
+}
+
+function renderDashboard() {
+  const inStock = products.filter(p => p.status !== 'Vendu');
+  const sold = products.filter(p => p.status === 'Vendu');
+  const totalInvested = inStock.reduce((s,p) => s + p.cost, 0);
+  const totalRevenue = sold.reduce((s,p) => s + (p.soldPrice || 0), 0);
+  const totalCostSold = sold.reduce((s,p) => s + p.cost, 0);
+  const totalRestockCost = restocks.reduce((s,r) => s + r.cost, 0);
+  const profit = totalRevenue - totalCostSold - totalRestockCost;
+
+  document.getElementById('stats-row').innerHTML = `
+    <div class="stat blue"><div class="val">${inStock.length}</div><div class="lbl">En stock</div></div>
+    <div class="stat gold"><div class="val">${sold.length}</div><div class="lbl">Vendus</div></div>
+    <div class="stat red"><div class="val">${mad(totalInvested)}</div><div class="lbl">Investi (stock)</div></div>
+    <div class="stat green"><div class="val ${profit >= 0 ? '' : 'profit-neg'}">${profit >= 0 ? '+' : ''}${mad(profit)}</div><div class="lbl">Bénéfice net</div></div>
+  `;
+
+  const recent = [...products].sort((a,b) => (b.soldDate||b.date) > (a.soldDate||a.date) ? 1 : -1).slice(0, 8);
+  if (recent.length === 0) {
+    document.getElementById('recent-list').innerHTML = '<div class="empty"><span>📭</span>Aucun produit pour l\'instant. Ajoutez votre premier achat !</div>';
+    return;
+  }
+  let html = '<table><thead><tr><th>Produit</th><th>Statut</th><th>Achat</th><th>Vente</th><th>Bénéfice</th></tr></thead><tbody>';
+  recent.forEach(p => {
+    const profit = p.soldPrice ? (p.soldPrice - p.cost) : null;
+    html += `<tr>
+      <td><strong>${p.name}</strong><br><small style="color:#a0aec0">${p.cat||''}</small></td>
+      <td><span class="badge badge-${p.status==='Vendu'?'vendu':p.status==='Réservé'?'reserve':'stock'}">${p.status}</span></td>
+      <td>${mad(p.cost)}<br><small style="color:#a0aec0">${p.date}</small></td>
+      <td>${p.soldPrice ? mad(p.soldPrice) : '<span style="color:#a0aec0">—</span>'}</td>
+      <td>${profit !== null ? `<span class="${profit>=0?'profit-pos':'profit-neg'}">${profit>=0?'+':''}${mad(profit)}</span>` : '—'}</td>
+    </tr>`;
+  });
+  html += '</tbody></table>';
+  document.getElementById('recent-list').innerHTML = html;
+}
+
+function renderInventory() {
+  const items = products.filter(p => {
+    if (p.status === 'Vendu') return false;
+    if (currentFilter === 'all') return true;
+    return p.status === currentFilter;
+  });
+
+  if (items.length === 0) {
+    document.getElementById('inventory-table').innerHTML = '<div class="empty"><span>📦</span>Aucun produit dans cette catégorie</div>';
+    return;
+  }
+
+  let html = '<table><thead><tr><th>Produit</th><th>Catégorie</th><th>Achat</th><th>Prix estimé</th><th>Statut</th><th>Actions</th></tr></thead><tbody>';
+  items.forEach(p => {
+    html += `<tr id="row-${p.id}">
+      <td><strong>${p.name}</strong>${p.notes?`<br><small style="color:#a0aec0">${p.notes}</small>`:''}</td>
+      <td>${p.cat||'—'}</td>
+      <td>${mad(p.cost)}<br><small style="color:#a0aec0">${p.date}</small></td>
+      <td>${p.est ? mad(p.est) : '—'}</td>
+      <td><span class="badge badge-${p.status==='Réservé'?'reserve':'stock'}">${p.status}</span></td>
+      <td style="white-space:nowrap">
+        <button class="btn btn-success" onclick="openSell(${p.id})">💰 Vendre</button>
+        ${p.status!=='Réservé'?`<button class="btn btn-warning" onclick="setStatus(${p.id},'Réservé')">🔒 Réserver</button>`:`<button class="btn btn-warning" onclick="setStatus(${p.id},'En stock')">↩ Stock</button>`}
+        <button class="btn btn-danger" onclick="deleteProduct(${p.id})">🗑</button>
+      </td>
+    </tr>
+    <tr id="sell-row-${p.id}" style="display:none"><td colspan="6">
+      <div class="sell-form">
+        <h4>💰 Enregistrer la vente de : ${p.name}</h4>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Prix de vente (MAD) *</label>
+            <input type="number" id="sell-price-${p.id}" placeholder="0.00" step="0.01" value="${p.est||''}">
+          </div>
+          <div class="form-group">
+            <label>Date de vente</label>
+            <input type="date" id="sell-date-${p.id}" value="${new Date().toISOString().split('T')[0]}">
+          </div>
+          <div class="form-group">
+            <label>Plateforme</label>
+            <select id="sell-platform-${p.id}">
+              <option value="">—</option>
+              <option>Instagram</option>
+              <option>WhatsApp</option>
+              <option>Facebook</option>
+              <option>Avito</option>
+              <option>Jumia</option>
+              <option>Vente directe</option>
+              <option>Boutique</option>
+              <option>Autre</option>
+            </select>
+          </div>
+          <div class="form-group" style="align-self:end">
+            <button class="btn btn-primary" onclick="confirmSell(${p.id})">✅ Confirmer</button>
+            <button class="btn" style="background:#e2e8f0;margin-left:6px;border:none;border-radius:8px;padding:10px 16px;cursor:pointer;font-weight:600" onclick="closeSell(${p.id})">Annuler</button>
+          </div>
+        </div>
+      </div>
+    </td></tr>`;
+  });
+  html += '</tbody></table>';
+  document.getElementById('inventory-table').innerHTML = html;
+}
+
+function renderSold() {
+  const items = products.filter(p => p.status === 'Vendu').sort((a,b) => b.soldDate > a.soldDate ? 1 : -1);
+  if (items.length === 0) {
+    document.getElementById('sold-table').innerHTML = '<div class="empty"><span>🎉</span>Aucune vente enregistrée pour l\'instant</div>';
+    return;
+  }
+  let totalProfit = 0;
+  let totalRevenue = 0;
+  let html = '<table><thead><tr><th>Produit</th><th>Achat</th><th>Vente</th><th>Bénéfice</th><th>Plateforme</th><th>Date vente</th></tr></thead><tbody>';
+  items.forEach(p => {
+    const profit = (p.soldPrice||0) - p.cost;
+    totalProfit += profit;
+    totalRevenue += p.soldPrice || 0;
+    html += `<tr>
+      <td><strong>${p.name}</strong><br><small style="color:#a0aec0">${p.cat||''}</small></td>
+      <td>${mad(p.cost)}</td>
+      <td>${mad(p.soldPrice)}</td>
+      <td><span class="${profit>=0?'profit-pos':'profit-neg'}">${profit>=0?'+':''}${mad(profit)}</span></td>
+      <td>${p.platform||'—'}</td>
+      <td>${p.soldDate||'—'}</td>
+    </tr>`;
+  });
+  const restockTotal = restocks.reduce((s,r)=>s+r.cost,0);
+  const netProfit = totalProfit - restockTotal;
+  html += `</tbody><tfoot>
+    <tr style="background:#f7fafc;font-weight:700"><td colspan="2">TOTAL VENTES</td><td>${mad(totalRevenue)}</td><td><span class="${totalProfit>=0?'profit-pos':'profit-neg'}">${totalProfit>=0?'+':''}${mad(totalProfit)}</span></td><td colspan="2"></td></tr>
+    <tr style="background:#fff5f5;font-weight:700"><td colspan="3">— Réapprovisionnements déduits</td><td style="color:#8B0000">-${mad(restockTotal)}</td><td colspan="2"></td></tr>
+    <tr style="background:#f0fff4;font-weight:800;font-size:1rem"><td colspan="3">💰 BÉNÉFICE NET</td><td><span class="${netProfit>=0?'profit-pos':'profit-neg'}">${netProfit>=0?'+':''}${mad(netProfit)}</span></td><td colspan="2"></td></tr>
+  </tfoot></table>`;
+  document.getElementById('sold-table').innerHTML = html;
+}
+
+function openSell(id) {
+  if (sellTarget !== null) closeSell(sellTarget);
+  sellTarget = id;
+  document.getElementById('sell-row-'+id).style.display = 'table-row';
+}
+function closeSell(id) {
+  document.getElementById('sell-row-'+id).style.display = 'none';
+  sellTarget = null;
+}
+function confirmSell(id) {
+  const price = parseFloat(document.getElementById('sell-price-'+id).value);
+  if (isNaN(price) || price < 0) { alert('Entrez le prix de vente'); return; }
+  const date = document.getElementById('sell-date-'+id).value;
+  const platform = document.getElementById('sell-platform-'+id).value;
+  const p = products.find(x => x.id === id);
+  p.status = 'Vendu'; p.soldPrice = price; p.soldDate = date; p.platform = platform;
+  save(); renderInventory();
+}
+function setStatus(id, status) {
+  products.find(x => x.id === id).status = status;
+  save(); renderInventory();
+}
+function deleteProduct(id) {
+  if (!confirm('Supprimer ce produit ?')) return;
+  products = products.filter(x => x.id !== id);
+  save(); renderInventory();
+}
+function setFilter(f, btn) {
+  currentFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderInventory();
+}
+
+// Init
+document.getElementById('p-date').value = new Date().toISOString().split('T')[0];
+document.getElementById('r-date').value = new Date().toISOString().split('T')[0];
+renderDashboard();
+</script>
+</body>
+</html>
